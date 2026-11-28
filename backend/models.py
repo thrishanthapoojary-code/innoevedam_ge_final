@@ -1,3 +1,4 @@
+from __future__ import annotations
 from typing import Literal, Optional
 from pydantic import AliasChoices, BaseModel, ConfigDict, Field
 
@@ -28,13 +29,17 @@ class CreateDecisionRequest(BaseModel):
     title: str
     summary: str
     ownerTeamId: str
-    isConfidential: bool
-    status: Literal["draft", "approved"]
+    isConfidential: bool = False
+    classification: Optional[str] = None
+    financialExposure: Optional[str] = None
+    slaExposure: Optional[str] = None
+    blastRadiusScore: Optional[int] = None
+    status: Literal["draft", "pending_approval", "approved"] = "draft"
     nodes: list[RippleNodeDraft] = Field(default_factory=list)
 
 
 class StatusTransitionRequest(BaseModel):
-    status: Literal["approved", "reversed"]
+    status: Literal["approved", "reversed", "pending_approval", "draft"]
 
 
 class UpdateApiKeyRequest(BaseModel):

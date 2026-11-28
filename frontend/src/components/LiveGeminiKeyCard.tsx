@@ -7,7 +7,9 @@ import {
   RefreshCw,
   ShieldCheck,
 } from "lucide-react";
+import { API_BASE_URL } from "../lib/api";
 import { auth } from "../lib/firebase";
+import { useAuth } from "../context/AuthContext";
 import { formatDualTimestamp } from "../data/seedData";
 
 interface KeyStatusResponse {
@@ -30,15 +32,19 @@ interface KeyTestResponse {
   key_preview: string;
 }
 
-const RAW_API_BASE =
-  (import.meta.env.VITE_API_BASE_URL as string | undefined)?.trim() ||
-  "http://localhost:8000";
-const API_BASE = RAW_API_BASE.replace(/\/+$/, "");
+const API_BASE =
+  API_BASE_URL || (import.meta.env.DEV ? "http://localhost:8000" : "");
 
 async function requestAdminKeyEndpoint<T>(
   path: string,
   options: RequestInit = {}
 ): Promise<T> {
+  if (!API_BASE) {
+    throw new Error(
+      "VITE_API_BASE_URL is not configured. Set it to your Render backend URL in Vercel Environment Variables."
+    );
+  }
+
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
     ...((options.headers as Record<string, string>) || {}),
@@ -82,9 +88,12 @@ async function requestAdminKeyEndpoint<T>(
 }
 
 export default function LiveGeminiKeyCard() {
+  const { user } = useAuth();
+  const hasFirebaseSession = Boolean(auth?.currentUser && !user?.isDemo);
+
   const [geminiApiKey, setGeminiApiKey] = useState("");
   const [statusData, setStatusData] = useState<KeyStatusResponse | null>(null);
-  const [loadingStatus, setLoadingStatus] = useState<boolean>(true);
+  const [loadingStatus, setLoadingStatus] = useState<boolean>(false);
   const [saving, setSaving] = useState<boolean>(false);
   const [testing, setTesting] = useState<boolean>(false);
 
@@ -93,6 +102,10 @@ export default function LiveGeminiKeyCard() {
   const [errorMessage, setErrorMessage] = useState<string>("");
 
   const fetchKeyStatus = useCallback(async () => {
+    if (!API_BASE || !hasFirebaseSession) {
+      setLoadingStatus(false);
+      return;
+    }
     setLoadingStatus(true);
     setErrorMessage("");
     try {
@@ -106,7 +119,7 @@ export default function LiveGeminiKeyCard() {
     } finally {
       setLoadingStatus(false);
     }
-  }, []);
+  }, [hasFirebaseSession]);
 
   useEffect(() => {
     void fetchKeyStatus();
@@ -168,7 +181,6 @@ export default function LiveGeminiKeyCard() {
   };
 
   const dualUpdated = formatDualTimestamp(statusData?.updated_at);
-  const hasFirebaseSession = Boolean(auth?.currentUser);
 
   return (
     <section className="xl:col-span-4 liquid-glass rounded-2xl p-6 space-y-5 flex flex-col justify-between">
@@ -183,7 +195,7 @@ export default function LiveGeminiKeyCard() {
 
           <button
             type="button"
-            disabled={loadingStatus}
+            disabled={loadingStatus || !API_BASE || !hasFirebaseSession}
             onClick={() => void fetchKeyStatus()}
             title="Refresh key status"
             className="rounded-xl app-subsurface p-2 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white disabled:opacity-50"
@@ -210,6 +222,8 @@ export default function LiveGeminiKeyCard() {
                 ? "Checking..."
                 : statusData?.configured
                 ? `Active (${statusData.source})`
+                : !hasFirebaseSession
+                ? "Demo Session"
                 : "Not Connected"}
             </span>
           </div>
@@ -226,11 +240,17 @@ export default function LiveGeminiKeyCard() {
           )}
         </div>
 
-        {!hasFirebaseSession && (
+        {!API_BASE ? (
           <div className="rounded-xl border border-amber-500/35 bg-amber-500/10 p-3.5 text-xs text-amber-900 dark:text-amber-200 leading-relaxed">
-            Sign in with a real Firebase Admin account to save keys to{" "}
-            <code className="font-mono">{API_BASE}</code>.
+            Set <code className="font-mono">VITE_API_BASE_URL</code> to your Render API URL in Vercel Environment Variables to manage live keys.
           </div>
+        ) : (
+          !hasFirebaseSession && (
+            <div className="rounded-xl border border-amber-500/35 bg-amber-500/10 p-3.5 text-xs text-amber-900 dark:text-amber-200 leading-relaxed">
+              Sign in with a real Firebase Admin account to save keys to{" "}
+              <code className="font-mono">{API_BASE}</code>.
+            </div>
+          )
         )}
 
         <form onSubmit={handleSaveLiveKey} className="space-y-3">
@@ -246,7 +266,7 @@ export default function LiveGeminiKeyCard() {
           <div className="grid grid-cols-2 gap-2.5">
             <button
               type="submit"
-              disabled={saving || !geminiApiKey.trim()}
+              disabled={saving || !geminiApiKey.trim() || !API_BASE || !hasFirebaseSession}
               className="rounded-xl bg-cyan-500 hover:bg-cyan-400 px-3.5 py-2.5 text-sm font-bold text-white dark:text-slate-950 disabled:opacity-50 transition-colors"
             >
               {saving ? "Saving..." : "Save Live Key"}
@@ -254,7 +274,7 @@ export default function LiveGeminiKeyCard() {
 
             <button
               type="button"
-              disabled={testing}
+              disabled={testing || !API_BASE || !hasFirebaseSession}
               onClick={handleTestLiveKey}
               className="inline-flex items-center justify-center gap-2 rounded-xl app-subsurface px-3.5 py-2.5 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:border-cyan-500/40 disabled:opacity-50"
             >

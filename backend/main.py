@@ -1,8 +1,9 @@
+from __future__ import annotations
 from typing import Any
 from firebase_admin import firestore
 from fastapi import Depends, FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
-from config import ALLOWED_ORIGINS, utc_now
+from config import ALLOWED_ORIGIN_REGEX, ALLOWED_ORIGINS, utc_now
 from firebase_client import db, get_current_user, require_roles, verify_admin
 from gemini_service import (
     analyze_decision_ripples,
@@ -29,6 +30,7 @@ from ripple_service import (
     list_my_ripples,
     list_teams,
     seed_hackathon_data,
+    toggle_ripple_node_task,
     transition_decision_status,
     update_team_dependencies,
 )
@@ -38,10 +40,21 @@ app = FastAPI(title="The Ripple Effect API")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ORIGINS,
+    allow_origin_regex=ALLOWED_ORIGIN_REGEX,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.get("/")
+def root() -> dict[str, str]:
+    return {
+        "status": "ok",
+        "service": "the-ripple-effect-api",
+        "health": "/health",
+        "docs": "/docs",
+    }
 
 
 @app.get("/health")
@@ -107,6 +120,15 @@ def update_decision_status(
     user: dict[str, Any] = Depends(get_current_user),
 ) -> dict[str, Any]:
     return transition_decision_status(decision_id, req.status, user)
+
+
+@app.patch("/ripples/{node_id}/tasks/{task_id}")
+def toggle_ripple_task(
+    node_id: str,
+    task_id: str,
+    user: dict[str, Any] = Depends(get_current_user),
+) -> dict[str, Any]:
+    return toggle_ripple_node_task(node_id, task_id, user)
 
 
 @app.patch("/ripples/{node_id}/acknowledge")
@@ -194,7 +216,7 @@ def list_users(
     _: dict[str, Any] = Depends(verify_admin),
 ) -> list[dict[str, Any]]:
     docs = db.collection("users").stream()
-    return [doc.to_dict() | {"uid": doc.id} for doc in docs]
+    return [{**(doc.to_dict() or {}), "uid": doc.id} for doc in docs]
 
 
 @app.patch("/admin/users/{uid}")
