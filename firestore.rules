@@ -1,0 +1,81 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function userDocPath() {
+      return /databases/$(database)/documents/users/$(request.auth.uid);
+    }
+
+    function hasUserDoc() {
+      return isSignedIn() && exists(userDocPath());
+    }
+
+    function userRole() {
+      return hasUserDoc()
+        ? get(userDocPath()).data.role
+        : request.auth.token.get('role', '');
+    }
+
+    function userTeamId() {
+      return request.auth.token.get('teamId', '') != ''
+        ? request.auth.token.teamId
+        : (hasUserDoc() ? get(userDocPath()).data.get('teamId', '') : '');
+    }
+
+    function isPrivileged() {
+      return isSignedIn() && (userRole() == 'admin' || userRole() == 'manager');
+    }
+
+    function isMember() {
+      return isSignedIn() && userRole() == 'member';
+    }
+
+    function memberCanReadDecision() {
+      return isMember() && (
+        resource.data.get('visibility', '') == 'org_wide' ||
+        resource.data.get('isConfidential', true) == false ||
+        resource.data.get('targetTeamId', '') == userTeamId() ||
+        resource.data.get('ownerTeamId', '') == userTeamId()
+      );
+    }
+
+    function memberCanReadRippleNode() {
+      return isMember() && (
+        resource.data.get('visibility', '') == 'org_wide' ||
+        resource.data.get('targetTeamId', '') == userTeamId()
+      );
+    }
+
+    match /users/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    match /teams/{teamId} {
+      allow read: if isSignedIn();
+      allow write: if isPrivileged();
+    }
+
+    match /decisions/{decisionId} {
+      allow read: if isPrivileged() || memberCanReadDecision();
+      allow write: if isPrivileged();
+    }
+
+    match /ripple_nodes/{nodeId} {
+      allow read: if isPrivileged() || memberCanReadRippleNode();
+      allow write: if isPrivileged();
+    }
+
+    match /config/api_keys {
+      allow read, write: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

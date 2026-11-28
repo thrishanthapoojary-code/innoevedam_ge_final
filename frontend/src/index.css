@@ -1,0 +1,131 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    width: 100%;
+    font-size: 16px;
+  }
+
+  html {
+    background-color: #f8fafc;
+    color: #0f172a;
+  }
+
+  html.dark {
+    background-color: #070b12;
+    color: #f8fafc;
+  }
+}
+
+@layer components {
+  .obsidian-canvas-bg {
+    background-color: #f8fafc;
+    background-image:
+      radial-gradient(circle at 18% 18%, rgba(14, 165, 233, 0.08) 0%, transparent 48%),
+      radial-gradient(circle at 82% 80%, rgba(99, 102, 241, 0.07) 0%, transparent 52%);
+  }
+
+  .dark .obsidian-canvas-bg {
+    background-color: #070b12;
+    background-image:
+      radial-gradient(circle at 18% 20%, rgba(8, 51, 68, 0.28) 0%, transparent 48%),
+      radial-gradient(circle at 82% 78%, rgba(30, 27, 75, 0.26) 0%, transparent 52%);
+  }
+
+  .liquid-glass {
+    background: rgba(255, 255, 255, 0.9);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.07);
+  }
+
+  .dark .liquid-glass {
+    background: rgba(13, 19, 31, 0.84);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow:
+      0 12px 36px rgba(0, 0, 0, 0.6),
+      inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  }
+
+  .liquid-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .dark .liquid-card {
+    background: rgba(17, 24, 39, 0.78);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow:
+      0 8px 24px rgba(0, 0, 0, 0.45),
+      inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+
+  .liquid-card-interactive:hover {
+    border-color: #0ea5e9;
+    box-shadow: 0 10px 26px rgba(14, 165, 233, 0.14);
+  }
+
+  .dark .liquid-card-interactive:hover {
+    background: rgba(24, 33, 52, 0.9);
+    border-color: rgba(34, 211, 238, 0.45);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.65);
+  }
+
+  .app-input {
+    background-color: #ffffff;
+    border: 1px solid #cbd5e1;
+    color: #0f172a;
+  }
+
+  .app-input::placeholder {
+    color: #94a3b8;
+  }
+
+  .dark .app-input {
+    background-color: #090d16;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: #f8fafc;
+  }
+
+  .dark .app-input::placeholder {
+    color: #64748b;
+  }
+
+  .app-subsurface {
+    background-color: #f1f5f9;
+    border: 1px solid #e2e8f0;
+  }
+
+  .dark .app-subsurface {
+    background-color: rgba(9, 13, 22, 0.75);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+  }
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.32);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(14, 165, 233, 0.55);
+}
